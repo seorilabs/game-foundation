@@ -67,7 +67,8 @@ func valid(value: Dictionary) -> bool:
 	for key in ["music", "sfx", "vibration", "large_text", "reduced_motion", "analytics"]:
 		if not value.settings[key] is bool:
 			return false
-	if value.settings.language not in ["system", "en", "ko"]:
+	# 제품이 제공하는 언어를 보존하고, 지원 여부는 실제 언어 선택에서 확인한다.
+	if not value.settings.language is String or value.settings.language.is_empty():
 		return false
 	if value.has("ui") and (not value.ui is Dictionary or not value.ui.get("submissions") is Dictionary or not value.ui.get("commerce") is Dictionary or not value.ui.get("home") is Dictionary):
 		return false

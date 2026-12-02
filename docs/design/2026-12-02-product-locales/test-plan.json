@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "ffd5db3a4812d8a23a81f01d39d21de7c93f6f1c",
+  "changedFeatures": [
+    "startup",
+    "settings_support",
+    "ui_locale_offline",
+    "ui_kit",
+    "cutscene"
+  ],
+  "environments": [
+    "dev"
+  ],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": null
+}
