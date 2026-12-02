@@ -8,7 +8,7 @@
   ],
   "source": {
     "repository": "https://github.com/seorilabs/game-foundation",
-    "commit": "138508fed4ae8ff4e7bc7329b1a5a3139dc27e4f"
+    "commit": "6dd6468b6b76864761a525f4d2229b2aeaa7494e"
   },
   "sdk": {
     "version": "1.1.1",
@@ -19,7 +19,7 @@
     "godot/addons/seorilabs_game/README.md": "de96ffeb9611d4cd9e5b81788287847aa32f81e56f613a95b5d7d8467f574404",
     "godot/addons/seorilabs_game/dev/test_room.gd": "fee4197e046f42f030c426e37684aa4637252c31213f43d72a5b0b89dd43eee0",
     "godot/addons/seorilabs_game/dev/test_room.tscn": "2df7f9d0f2cfe0aa71961cc3b9efbcd27e0592720694e803ed81c5c8c89f0e64",
-    "godot/addons/seorilabs_game/flow/outgame_main.gd": "575ae35a67c8658ff0571d1251f3a0f9f762d4eba323bb284c5d4f2bcfb81f50",
+    "godot/addons/seorilabs_game/flow/outgame_main.gd": "2eccc229577493be451fe93e3b17befd95ee2dd5546ad64ec0085b7739c5669a",
     "godot/addons/seorilabs_game/flow/popup_queue.gd": "b3469b799ce654c4a489346dc2dd329cb91aff2213bad8a892dbbda6ba558bf3",
     "godot/addons/seorilabs_game/flow/state.gd": "517fb08f674bf72252f0fe887663078d18309c8b08dba15d7301c82f3ec6a551",
     "godot/addons/seorilabs_game/fonts/Fredoka-OFL.txt": "5c9e7eee5c6b25f4b05b8d53b2e470ea4962f9ced742d044a98f7d95d1375bab",
