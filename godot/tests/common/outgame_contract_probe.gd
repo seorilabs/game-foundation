@@ -10,6 +10,10 @@ const Services := preload("res://addons/seorilabs_game/services/services.gd")
 const Popups := preload("res://addons/seorilabs_game/flow/popup_queue.gd")
 
 
+class ProductLanguageHost extends "res://addons/seorilabs_game/flow/outgame_main.gd":
+	func _language_options() -> Dictionary:
+		return {"en": "English", "ko": "한국어", "ja": "日本語"}
+
 class FakeSDK extends Node:
 	var calls: Array = []
 
@@ -41,6 +45,20 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var host := ProductLanguageHost.new()
+	host.device_locale = "ja_JP"
+	host.state.data = {"settings": {"language": "system"}}
+	check(host.language() == "ja", "device language ignores a supported product locale")
+	host.state.data.settings.language = "en"
+	check(host.language() == "en", "device language overrides a manual choice")
+	host.state.data.settings.language = "ja"
+	host.device_locale = "ko-KR"
+	check(host.language() == "ja", "manual product language was ignored")
+	host.state.data.settings.language = "system"
+	host.device_locale = "fr-FR"
+	check(host.language() == "en", "unsupported device language did not fall back")
+	host.services.free()
+	host.free()
 	var dir := "user://outgame-contract-%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(dir)
 	var popups = Popups.new()

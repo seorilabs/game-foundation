@@ -225,8 +225,12 @@ func _ready() -> void:
 		_studio_splash.reduced_motion = bool(state.data.get("settings", {}).get("reduced_motion", false))
 		layers.layer("System").add_child(_studio_splash)
 
+## 제품이 지원하는 언어 코드와 사용자가 읽을 원어 이름을 제공한다.
+func _language_options() -> Dictionary:
+	return Locale.OPTIONS
+
 func language() -> String:
-	return Locale.resolve(str(state.data.get("settings", {}).get("language", "system")), device_locale)
+	return Locale.resolve(str(state.data.get("settings", {}).get("language", "system")), device_locale, _language_options())
 
 func tr_text(en: String, ko: String) -> String:
 	return Locale.text(en, ko, language())
@@ -940,10 +944,11 @@ func _accessibility() -> void:
 
 func _language() -> void:
 	_clear(tr_text("Language", "언어"))
-	for choice in [["system", "Device language", "기기 언어 따르기"], ["en", "English", "English"], ["ko", "한국어", "한국어"]]:
-		var value: String = choice[0]
+	var options := {"system": tr_text("Device language", "기기 언어 따르기")}
+	options.merge(_language_options())
+	for value: String in options:
 		var selected: bool = state.data.settings.language == value
-		var button := _button(("✓ " if selected else "") + tr_text(choice[1], choice[2]), func() -> void:
+		var button := _button(("✓ " if selected else "") + str(options[value]), func() -> void:
 			if state.setting("language", value):
 				_apply_settings()
 				_language()
