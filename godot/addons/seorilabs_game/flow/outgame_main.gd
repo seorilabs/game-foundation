@@ -946,8 +946,11 @@ func _language() -> void:
 	_clear(tr_text("Language", "언어"))
 	var options := {"system": tr_text("Device language", "기기 언어 따르기")}
 	options.merge(_language_options())
+	var selection := str(state.data.settings.language)
+	if not options.has(selection):
+		selection = "system"
 	for value: String in options:
-		var selected: bool = state.data.settings.language == value
+		var selected := selection == value
 		var button := _button(("✓ " if selected else "") + str(options[value]), func() -> void:
 			if state.setting("language", value):
 				_apply_settings()
