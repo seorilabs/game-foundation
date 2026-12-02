@@ -94,6 +94,10 @@ func _run() -> void:
 	var merged: Dictionary = state.merge_remote_save(conflict)
 	check(not merged.ok and merged.get("localPreserved", false) and state.data.coins == 0, "save conflict overwrote local progress")
 	check(not state.setting("music", "invalid") and state.data.settings.music == true, "invalid setting value persisted")
+	check(state.setting("language", "ja"), "product language did not persist")
+	var restored := State.new(dir + "/state.json")
+	check(restored.load_state() and restored.data.settings.language == "ja", "product language was lost at restart")
+	check(not restored.setting("language", 1), "non-string language setting persisted")
 	check(not state.action_completed("unrelated"), "an unrelated action advanced the guide")
 
 	# 진행 초기화: 제품이 거부하거나 잘못된 값을 주면 저장을 바꾸지 않고, 제품 훅 없이도 공용 진행만 처음으로 돌린다.
