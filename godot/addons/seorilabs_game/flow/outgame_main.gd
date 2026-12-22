@@ -51,6 +51,13 @@ var test_room_setup: Callable
 var progress_reset: Callable
 ## 초기화 화면에 덧붙이는 제품 안내 [[en, ko], ...]. 지워지는 것과 남는 것을 제품 말로 적는다.
 var progress_reset_notes: Array = []
+## 설정에서 숨길 항목. "analytics", "account", "support"를 받는다. 서버를 쓰지 않는 게임이 하지 않는 수집이나 없는 계정을 안내하지 않게 한다.
+## "analytics"를 숨기면 수집 안내도 사라지고, 정책 허용값과 관계없이 수집하지 않는다.
+var settings_hidden: Array[String] = []
+## 설정에 제품 항목을 덧붙인다. settings_items(box: VBoxContainer). 약관과 개인정보 링크 바로 위에 온다.
+var settings_items: Callable
+## 외부 링크를 연다. url_opener(url) -> Error. 정하지 않으면 OS.shell_open을 쓴다. 검사에서는 실제 브라우저 대신 대역을 넣는다.
+var url_opener: Callable
 ## 초기화를 저장한 뒤 한 번 온다. 제품은 메모리의 진행과 엔딩 본 기록(set_ending_seen)을 새 저장으로 다시 맞춘다.
 signal progress_was_reset
 ## test_room_setup이 있고 디버그·playtest 빌드일 때만 생기는 테스트실. 그 밖에는 null이다.
@@ -267,7 +274,7 @@ func _apply_settings() -> void:
 			index = AudioServer.bus_count - 1
 			AudioServer.set_bus_name(index, pair[0])
 		AudioServer.set_bus_mute(index, not state.data.settings[pair[1]])
-	analytics.policy_allowed = bool(config.get("analytics_policy_allowed", false))
+	analytics.policy_allowed = bool(config.get("analytics_policy_allowed", false)) and "analytics" not in settings_hidden
 	analytics.apply(state)
 
 func _initialize() -> void:
@@ -787,13 +794,17 @@ func _settings() -> void:
 	screen = "settings"
 	_clear(tr_text("Settings", "설정"))
 	var box := _scroll()
-	_settings_toggles(box, [["music", "Music", "음악"], ["sfx", "Sound effects", "효과음"], ["vibration", "Vibration", "진동"], ["analytics", "Allow analytics", "데이터 분석 허용"]])
-	box.add_child(_label(tr_text("Gameplay statistics help improve the game. You can turn them off.", "게임 개선을 위한 플레이 통계를 보냅니다. 언제든 끌 수 있습니다."), 14))
-	if analytics.reason in ["policy", "unavailable"]:
-		box.add_child(_label(tr_text("Collection is currently unavailable or restricted.", "현재 수집이 제한되거나 지원되지 않습니다."), 14))
+	_settings_toggles(box, [["music", "Music", "음악"], ["sfx", "Sound effects", "효과음"], ["vibration", "Vibration", "진동"]])
+	if "analytics" not in settings_hidden:
+		_settings_toggles(box, [["analytics", "Allow analytics", "데이터 분석 허용"]])
+		box.add_child(_label(tr_text("Gameplay statistics help improve the game. You can turn them off.", "게임 개선을 위한 플레이 통계를 보냅니다. 언제든 끌 수 있습니다."), 14))
+		if analytics.reason in ["policy", "unavailable"]:
+			box.add_child(_label(tr_text("Collection is currently unavailable or restricted.", "현재 수집이 제한되거나 지원되지 않습니다."), 14))
 	_button(tr_text("Language", "언어"), func() -> void: _open("language"), box).name = "language"
-	_button(tr_text("Account and save", "계정과 저장"), func() -> void: _open("account"), box)
-	_button(tr_text("Support code", "지원코드"), func() -> void: _open("support"), box).name = "support"
+	if "account" not in settings_hidden:
+		_button(tr_text("Account and save", "계정과 저장"), func() -> void: _open("account"), box)
+	if "support" not in settings_hidden:
+		_button(tr_text("Support code", "지원코드"), func() -> void: _open("support"), box).name = "support"
 	if commerce.available():
 		_button(tr_text("Restore purchases", "구매 내역 복원"), func() -> void: _open("purchase"); commerce.restore(), box).name = "restore"
 	_button(tr_text("Accessibility", "접근성"), func() -> void: _open("accessibility"), box).name = "accessibility"
@@ -808,11 +819,19 @@ func _settings() -> void:
 		_button(tr_text("Test room", "테스트실"), open_test_room, box).name = "test_room"
 	if _progress_reset_available():
 		_button(tr_text("Reset progress", "진행 초기화"), func() -> void: _open("reset_progress"), box).name = "reset_progress"
+	if settings_items.is_valid():
+		settings_items.call(box)
 	for item in [["terms_url", "Terms", "약관"], ["privacy_url", "Privacy", "개인정보 처리방침"]]:
 		var url := str(config.get(item[0], ""))
 		if not url.is_empty():
-			_button(tr_text(item[1], item[2]), func() -> void: OS.shell_open(url), box)
+			_button(tr_text(item[1], item[2]), func() -> void: open_url(url), box).name = item[0]
 	box.add_child(_label("v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0")), 13))
+
+## 브라우저를 열지 못하면 화면을 그대로 두고 알린다.
+func open_url(url: String) -> void:
+	var result: int = url_opener.call(url) if url_opener.is_valid() else OS.shell_open(url)
+	if result != OK:
+		layers.toast(tr_text("The link could not be opened.", "링크를 열지 못했어요."))
 
 ## 제품 크레딧(제작진, AI 생성 콘텐츠 고지)과 글꼴 라이선스. 설정에 늘 있는 항목이다.
 const CREDITS_COLUMN := 640.0

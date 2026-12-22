@@ -14,6 +14,28 @@ class ProductLanguageHost extends "res://addons/seorilabs_game/flow/outgame_main
 	func _language_options() -> Dictionary:
 		return {"en": "English", "ko": "한국어", "ja": "日本語"}
 
+class CollectingPort extends RefCounted:
+	var enabled := true
+	func set_enabled(value: bool) -> bool:
+		enabled = value
+		return true
+	func discard_pending() -> void:
+		pass
+
+## 서버를 쓰지 않는 게임: 분석, 계정, 지원코드를 숨기고 자기 지원 링크를 단다.
+class LocalOnlyHost extends "res://addons/seorilabs_game/flow/outgame_main.gd":
+	var opened: Array = []
+	var open_result := OK
+	func _init() -> void:
+		settings_hidden = ["analytics", "account", "support"]
+		config.privacy_url = "https://example.com/privacy/"
+		config.analytics_policy_allowed = true
+		url_opener = func(url: String) -> int:
+			opened.append(url)
+			return open_result
+		settings_items = func(box: VBoxContainer) -> void:
+			_button("Contact", func() -> void: open_url("https://example.com/support/"), box).name = "contact"
+
 class FakeSDK extends Node:
 	var calls: Array = []
 
@@ -61,6 +83,7 @@ func _run() -> void:
 	host.free()
 	var dir := "user://outgame-contract-%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(dir)
+	await _check_local_only_settings(dir)
 	var popups = Popups.new()
 	for kind in ["notice", "reward", "maintenance", "consent", "consent"]:
 		popups.enqueue(kind)
@@ -123,3 +146,46 @@ func _run() -> void:
 		for failure in failures:
 			push_error(failure)
 		quit(1)
+
+
+func _check_local_only_settings(dir: String) -> void:
+	var host := LocalOnlyHost.new()
+	host.device_locale = "en"
+	host.analytics.port = CollectingPort.new()
+	host.state = State.new(dir + "/local-only.json")
+	host.size = Vector2(390, 844)
+	root.add_child(host)
+	for _i in 6:
+		await process_frame
+	host._open("settings")
+	await process_frame
+	for hidden in ["analytics", "support"]:
+		check(host.content.find_child(hidden, true, false) == null, "hidden setting is still shown: " + hidden)
+	var texts := PackedStringArray()
+	for control in host.content.find_children("*", "Control", true, false):
+		if control is Label or control is Button:
+			texts.append(control.text)
+	var shown := "\n".join(texts)
+	check(not shown.contains("statistics") and not shown.contains("Collection is currently"), "hidden analytics still explains collection")
+	check(not shown.contains("Account and save"), "hidden account entry is still shown")
+	check(host.content.find_child("music", true, false) != null and host.content.find_child("language", true, false) != null, "remaining settings disappeared")
+	check(not host.analytics.effective and not host.state.analytics_allowed and not host.analytics.port.enabled, "hidden analytics can still collect")
+	var contact := host.content.find_child("contact", true, false) as Button
+	check(contact != null, "product setting item was not added")
+	if contact != null:
+		contact.pressed.emit()
+	var privacy := host.content.find_child("privacy_url", true, false) as Button
+	check(privacy != null, "privacy link is missing")
+	if privacy != null:
+		privacy.pressed.emit()
+	check(host.opened == ["https://example.com/support/", "https://example.com/privacy/"], "links did not use the url opener")
+	host.open_result = ERR_UNAVAILABLE
+	if privacy != null:
+		privacy.pressed.emit()
+	await process_frame
+	var toasts := PackedStringArray()
+	for label in host.layers.find_children("*", "Label", true, false):
+		toasts.append(label.text)
+	check("\n".join(toasts).contains("could not be opened") and host.screen == "settings", "a failed link was silent or left the screen")
+	host.queue_free()
+	await process_frame
