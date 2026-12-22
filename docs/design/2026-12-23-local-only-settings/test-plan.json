@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "f2395f4262650669e416cc53d493b8fb65d5e37a",
+  "changedFeatures": [
+    "startup",
+    "settings_support",
+    "ui_analytics_opt_out",
+    "ui_support_entry",
+    "observability"
+  ],
+  "environments": [
+    "dev"
+  ],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": null
+}
